@@ -3,6 +3,10 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "./ui/button";
 import {
@@ -12,18 +16,61 @@ import {
   DialogTrigger,
 } from "./ui/dialog";
 import Signup from "./Signup";
+import {
+  getAuthErrorMessage,
+  SIGN_IN_DEFAULT_VALUES,
+  signInSchema,
+  type SignInFormValues,
+} from "@/utils/authFormUtils";
 
 interface SignInProps {
   onSwitchToSignup?: () => void;
+  onSuccess?: (values: SignInFormValues) => void | Promise<void>;
 }
 
-const SignIn = ({ onSwitchToSignup }: SignInProps) => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+const INPUT_CLASS =
+  "h-10 rounded-md border border-neutral-300 px-3.5 text-sm text-neutral-800 placeholder:text-neutral-400 focus:border-black focus:outline-none aria-invalid:border-red-500";
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    // Add your sign-in logic here
+const SignIn = ({ onSwitchToSignup, onSuccess }: SignInProps) => {
+  const router = useRouter();
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<SignInFormValues>({
+    resolver: zodResolver(signInSchema),
+    defaultValues: SIGN_IN_DEFAULT_VALUES,
+  });
+
+  const handleGoogleSignIn = async () => {
+    setServerError(null);
+    setGoogleLoading(true);
+    await signIn("google", { callbackUrl: "/" });
+  };
+
+  const onSubmit = async (data: SignInFormValues) => {
+    setServerError(null);
+    try {
+      const res = await signIn("credentials", {
+        email: data.email,
+        password: data.password,
+        redirect: false,
+      });
+
+      if (res?.error) {
+        setServerError("Invalid email or password.");
+        return;
+      }
+
+      await onSuccess?.(data);
+      router.refresh();
+      router.push("/");
+    } catch (err) {
+      setServerError(getAuthErrorMessage(err));
+    }
   };
 
   return (
@@ -62,7 +109,9 @@ const SignIn = ({ onSwitchToSignup }: SignInProps) => {
             <Button
               type="button"
               variant="outline"
-              className="flex h-10 w-full items-center justify-center gap-2.5 rounded-md border-[#5B86E5] bg-white text-xs font-normal text-neutral-700 hover:bg-blue-50/40"
+              disabled={googleLoading || isSubmitting}
+              onClick={handleGoogleSignIn}
+              className="flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-md border-[#5B86E5] bg-white text-xs font-normal text-neutral-700 hover:bg-blue-50/40"
             >
               <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
                 <path
@@ -82,13 +131,17 @@ const SignIn = ({ onSwitchToSignup }: SignInProps) => {
                   d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
                 />
               </svg>
-              <span>Continue with Google</span>
+              <span>
+                {googleLoading ? "Redirecting..." : "Continue with Google"}
+              </span>
             </Button>
 
             <Button
               type="button"
               variant="outline"
-              className="flex h-10 w-full items-center justify-center gap-2.5 rounded-md border-[#5B86E5] bg-white text-xs font-normal text-neutral-700 hover:bg-blue-50/40"
+              disabled={googleLoading || isSubmitting}
+              onClick={handleGoogleSignIn}
+              className="flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-md border-[#5B86E5] bg-white text-xs font-normal text-neutral-700 hover:bg-blue-50/40"
             >
               <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
                 <path
@@ -110,7 +163,11 @@ const SignIn = ({ onSwitchToSignup }: SignInProps) => {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            noValidate
+            className="flex flex-col gap-3.5"
+          >
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="signin-email"
@@ -121,12 +178,14 @@ const SignIn = ({ onSwitchToSignup }: SignInProps) => {
               <input
                 id="signin-email"
                 type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                {...register("email")}
                 placeholder="michael@ymail.com"
-                className="h-10 rounded-md border border-neutral-300 px-3.5 text-sm text-neutral-800 placeholder:text-neutral-400 focus:border-black focus:outline-none"
+                aria-invalid={Boolean(errors.email)}
+                className={INPUT_CLASS}
               />
+              {errors.email && (
+                <p className="text-[11px] text-red-600">{errors.email.message}</p>
+              )}
             </div>
 
             <div className="flex flex-col gap-1">
@@ -147,19 +206,28 @@ const SignIn = ({ onSwitchToSignup }: SignInProps) => {
               <input
                 id="signin-password"
                 type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                {...register("password")}
                 placeholder="••••••••"
-                className="h-10 rounded-md border border-neutral-300 px-3.5 text-sm text-neutral-800 placeholder:text-neutral-400 focus:border-black focus:outline-none"
+                aria-invalid={Boolean(errors.password)}
+                className={INPUT_CLASS}
               />
+              {errors.password && (
+                <p className="text-[11px] text-red-600">
+                  {errors.password.message}
+                </p>
+              )}
             </div>
+
+            {serverError && (
+              <p className="text-xs font-medium text-red-600">{serverError}</p>
+            )}
 
             <Button
               type="submit"
-              className="mt-1 h-10 w-full rounded-md bg-black text-xs font-normal text-white shadow-md hover:bg-neutral-800"
+              disabled={isSubmitting || googleLoading}
+              className="mt-1 h-10 w-full cursor-pointer rounded-md bg-black text-xs font-normal text-white shadow-md hover:bg-neutral-800 disabled:opacity-60"
             >
-              Sign In
+              {isSubmitting ? "Signing In..." : "Sign In"}
             </Button>
           </form>
 
