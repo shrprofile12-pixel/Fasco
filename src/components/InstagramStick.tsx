@@ -7,14 +7,14 @@ import "swiper/css";
 import "swiper/css/free-mode";
 
 const POSTS = [
-  { id: 1, src: "/image.png", alt: "Instagram post 1" },
-  { id: 2, src: "/images.png", alt: "Instagram post 2" },
-  { id: 3, src: "/image 2 28.png", alt: "Instagram post 3" },
-  { id: 4, src: "/image 227.png", alt: "Instagram post 4" },
-  { id: 5, src: "/image.png", alt: "Instagram post 5" },
-  { id: 6, src: "/images.png", alt: "Instagram post 6" },
-  { id: 7, src: "/image 2 28.png", alt: "Instagram post 7" },
-  { id: 8, src: "/image 227.png", alt: "Instagram post 8" },
+  { id: 1, src: "/instastick/image (4).png", alt: "Instagram post 1" },
+  { id: 2, src: "/instastick/image1.png", alt: "Instagram post 2" },
+  { id: 3, src: "/instastick/image2.png", alt: "Instagram post 3" },
+  { id: 4, src: "/instastick/image3.png", alt: "Instagram post 4" },
+  { id: 5, src: "/instastick/image5 (1).png", alt: "Instagram post 5" },
+  { id: 6, src: "/instastick/image5 (2).png", alt: "Instagram post 6" },
+  { id: 7, src: "/instastick/Light Blue Corporate Suit Top View.png", alt: "Instagram post 7" },
+  { id: 8, src: "/instastick/image (4).png", alt: "Instagram post 8" },
 ];
 
 export default function InstagramStrip() {

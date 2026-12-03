@@ -1,16 +1,15 @@
 'use client'
 
 import React, { useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { FiMinus, FiPlus, FiTrash2 } from 'react-icons/fi'
+import type { Product } from '@prisma/client'
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import type { ShopProductItem } from '@/data/shopProduct'
 import { formatCurrency, getColorLabel } from '@/utils/productDetailUtils'
 import {
   adjustItemQuantity,
@@ -21,11 +20,26 @@ import {
 } from '@/utils/cartUtils'
 
 interface AddToCartProps {
-  product: ShopProductItem
+  product: Product
   selectedSize: string
   selectedColor: string | null
   quantity: number
   className?: string
+}
+
+function normalizeImageSrc(src: unknown): string {
+  if (typeof src !== 'string') return '/placeholder.png'
+  const trimmed = src.trim()
+  if (!trimmed) return '/placeholder.png'
+  if (
+    trimmed.startsWith('data:image/') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('/')
+  ) {
+    return trimmed
+  }
+  return `/${trimmed}`
 }
 
 const AddToCart = ({
@@ -39,12 +53,25 @@ const AddToCart = ({
   const [items, setItems] = useState<CartDrawerItem[]>([])
   const [giftWrap, setGiftWrap] = useState(false)
 
+  const soldOut = product.stock <= 0
+
+  const effectivePrice =
+    product.salePrice !== null &&
+    product.salePrice !== undefined &&
+    product.salePrice < product.price
+      ? product.salePrice
+      : product.price
+
+  const primaryImage = normalizeImageSrc(product.imageUrl)
+
   const handleOpenAndAdd = () => {
+    if (soldOut) return
+
     const newItem = {
       slug: product.slug,
       title: product.title,
-      price: product.price,
-      image: product.images?.[0] ?? product.image,
+      price: effectivePrice,
+      image: primaryImage,
       size: selectedSize,
       color: getColorLabel(selectedColor),
       quantity,
@@ -59,23 +86,20 @@ const AddToCart = ({
 
   return (
     <>
-      {/* Trigger Button */}
       <button
         type="button"
-        disabled={Boolean(product.soldOut)}
+        disabled={soldOut}
         onClick={handleOpenAndAdd}
         className={`h-10 flex-1 cursor-pointer rounded-[4px] border border-black bg-white px-5 text-xs font-medium text-black transition hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       >
-        {product.soldOut ? 'Sold out' : 'Add to cart'}
+        {soldOut ? 'Sold out' : 'Add to cart'}
       </button>
 
-      {/* Shadcn Cart Sheet */}
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           side="right"
           className="flex w-full flex-col justify-between bg-white p-6 sm:max-w-md"
         >
-          {/* Top Header */}
           <div>
             <SheetHeader className="border-b border-[#EAEAEA] pb-4 text-left">
               <SheetTitle className="font-serif text-2xl font-normal text-black">
@@ -101,7 +125,6 @@ const AddToCart = ({
               </p>
             </SheetHeader>
 
-            {/* Items List */}
             <div className="mt-4 max-h-[50vh] space-y-4 overflow-y-auto pr-1">
               {items.length === 0 ? (
                 <p className="py-10 text-center text-xs text-[#8A8A8A]">
@@ -114,12 +137,10 @@ const AddToCart = ({
                     className="flex gap-3.5 border-b border-[#F0F0F0] pb-4"
                   >
                     <div className="relative h-24 w-20 shrink-0 overflow-hidden bg-[#F4F4F4]">
-                      <Image
-                        src={item.image}
+                      <img
+                        src={normalizeImageSrc(item.image)}
                         alt={item.title}
-                        fill
-                        sizes="80px"
-                        className="object-contain"
+                        className="h-full w-full object-contain"
                       />
                     </div>
 
@@ -152,7 +173,6 @@ const AddToCart = ({
                         </p>
                       </div>
 
-                      {/* Quantity Stepper */}
                       <div className="mt-2 inline-flex h-8 w-fit items-center rounded border border-[#E5E5E5] bg-[#FAFAFA]">
                         <button
                           type="button"
@@ -189,7 +209,6 @@ const AddToCart = ({
             </div>
           </div>
 
-          {/* Bottom Summary & Actions */}
           {items.length > 0 && (
             <div className="border-t border-[#EAEAEA] pt-4">
               <label className="flex cursor-pointer items-center gap-2 text-xs text-[#666666]">

@@ -2,33 +2,40 @@
 
 import React, { useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import type { Product, ProductCategory } from "@prisma/client";
 import FilterProducts, { CategoryType } from "./FilterProducts";
-import { DUMMY_PRODUCTS } from "@/data/product";
 import { Button } from "./ui/button";
 
 const INITIAL_VISIBLE_COUNT = 6;
 
-const NewArrivals = () => {
+const CATEGORY_MAP: Record<CategoryType, ProductCategory> = {
+  "Women's Fashion": "Women",
+  "Men's Fashion": "Men",
+  "Women Accessories": "Accessories",
+  "Discount Deals": "Deals",
+};
+
+interface NewArrivalsProps {
+  products?: Product[];
+}
+
+const NewArrivals = ({ products = [] }: NewArrivalsProps) => {
   const [selectedCategory, setSelectedCategory] =
     useState<CategoryType>("Women's Fashion");
-  const [showAll, setShowAll] = useState(false);
 
-  const filteredProducts = useMemo(() => {
-    return DUMMY_PRODUCTS.filter(
-      (product) => product.category === selectedCategory
-    );
-  }, [selectedCategory]);
+  const safeProducts = Array.isArray(products) ? products : [];
 
-  const visibleProducts = useMemo(() => {
-    return showAll
-      ? filteredProducts
-      : filteredProducts.slice(0, INITIAL_VISIBLE_COUNT);
-  }, [filteredProducts, showAll]);
-
-  const handleCategoryChange = (category: CategoryType) => {
-    setSelectedCategory(category);
-    setShowAll(false);
-  };
+  const featuredProducts = useMemo(() => {
+    const dbCategory = CATEGORY_MAP[selectedCategory];
+    return safeProducts
+      .filter(
+        (product) =>
+          product.isFeatured &&
+          (!dbCategory || product.category === dbCategory)
+      )
+      .slice(0, INITIAL_VISIBLE_COUNT);
+  }, [safeProducts, selectedCategory]);
 
   return (
     <section className="w-full bg-white py-16">
@@ -50,30 +57,44 @@ const NewArrivals = () => {
         <div className="mt-8">
           <FilterProducts
             selectedCategory={selectedCategory}
-            onSelectCategory={handleCategoryChange}
+            onSelectCategory={setSelectedCategory}
           />
         </div>
 
         {/* Product Cards Row Grid */}
-        {filteredProducts.length === 0 ? (
+        {featuredProducts.length === 0 ? (
           <p className="mt-12 text-center text-sm text-neutral-500">
-            No products found in {selectedCategory}.
+            No featured products found in {selectedCategory}.
           </p>
         ) : (
-          <>
-            <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleProducts.map((product) => (
-                <div
+          <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredProducts.map((product) => {
+              const effectivePrice = product.salePrice ?? product.price;
+              const hasDiscount =
+                product.salePrice !== null &&
+                product.salePrice !== undefined &&
+                product.salePrice < product.price;
+
+              return (
+                <Link
                   key={product.id}
-                  className="rounded-xl bg-white p-4 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition hover:shadow-[0_12px_36px_rgb(0,0,0,0.08)]"
+                  href={`/products/${product.slug}`}
+                  className="block rounded-xl bg-white p-4 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition hover:shadow-[0_12px_36px_rgb(0,0,0,0.08)]"
                 >
                   <div className="relative h-64 w-full overflow-hidden rounded-lg bg-neutral-100">
-                    <Image
-                      src={product.image}
-                      alt={product.title}
-                      fill
-                      className="object-cover transition duration-300 hover:scale-105"
-                    />
+                    {product.imageUrl ? (
+                      <Image
+                        src={product.imageUrl}
+                        alt={product.title}
+                        fill
+                        unoptimized={product.imageUrl.startsWith("http")}
+                        className="object-cover transition duration-300 hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-sm text-neutral-400">
+                        No Image
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-4">
@@ -82,9 +103,7 @@ const NewArrivals = () => {
                         <h3 className="text-lg font-medium text-neutral-800">
                           {product.title}
                         </h3>
-                        <p className="text-xs text-neutral-400">
-                          {product.badge || "Al Karam"}
-                        </p>
+                        <p className="text-xs text-neutral-400">Featured</p>
                       </div>
 
                       <div
@@ -100,41 +119,48 @@ const NewArrivals = () => {
                     </div>
 
                     <p className="mt-3 text-xs text-neutral-500">
-                      (4.1k) Customer Reviews
+                      {product.stock > 0
+                        ? `${product.stock} in stock`
+                        : "Out of stock"}
                     </p>
 
                     <div className="mt-4 flex items-center justify-between">
-                      <span className="text-xl font-medium text-neutral-800">
-                        ${product.price.toFixed(2)}
-                      </span>
-                      <span className="text-xs font-medium text-rose-500">
-                        Almost Sold Out
-                      </span>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-xl font-medium text-neutral-800">
+                          ${effectivePrice.toFixed(2)}
+                        </span>
+                        {hasDiscount && (
+                          <span className="text-xs text-neutral-400 line-through">
+                            ${product.price.toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+
+                      {product.stock > 0 && product.stock <= 10 ? (
+                        <span className="text-xs font-medium text-rose-500">
+                          Almost Sold Out
+                        </span>
+                      ) : product.stock === 0 ? (
+                        <span className="text-xs font-medium text-neutral-400">
+                          Sold Out
+                        </span>
+                      ) : null}
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Centered View More Button */}
-            {filteredProducts.length > INITIAL_VISIBLE_COUNT && (
-              <div className="mt-12 flex justify-center">
-                <Button
-                  type="button"
-                  onClick={() => setShowAll((prev) => !prev)}
-                  className="rounded-md bg-black px-8 py-5 text-sm font-normal text-white shadow-md hover:bg-neutral-800"
-                >
-                  {showAll ? "Show Less" : "View More"}
-                </Button>
-              </div>
-            )}
-          </>
+                </Link>
+              );
+            })}
+          </div>
         )}
+
+        {/* View All Button -> Opens Shop Page (/products) */}
+        <div className="mt-12 flex items-center justify-center">
+          <Button
+            className="rounded-md bg-black px-8 py-5 text-sm font-medium text-white shadow-md hover:bg-neutral-800"
+            render={<Link href="/Shop">View All</Link>}
+          />
+        </div>
       </div>
-      <div className="flex items-center justify-center p-8 ">
-          <Button className="p-6 text-xl">View More</Button>
-      </div>
-    
     </section>
   );
 };

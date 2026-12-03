@@ -22,8 +22,8 @@ interface NavItem {
 const navItems: NavItem[] = [
   { label: 'Home', href: '/' },
   { label: 'Deals', href: '/deals' },
-  { label: 'New Arrivals', href: '/new-arrivals' },
-  { label: 'Packages', href: '/packages' },
+  { label: 'New Arrivals', href: '/new-arrival' },
+ 
 ]
 
 function isActiveRoute(pathname: string, href: string): boolean {

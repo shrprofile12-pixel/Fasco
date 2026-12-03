@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver, type SubmitHandler } from "react-hook-form";
 import { AlertCircle, ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { slugify } from "@/lib/admin-utils";
@@ -46,7 +46,7 @@ export function ProductForm({
     setValue,
     formState: { errors, isSubmitting },
   } = useForm<ProductFormValues>({
-    resolver: zodResolver(productFormSchema),
+    resolver: zodResolver(productFormSchema) as unknown as Resolver<ProductFormValues>,
     defaultValues: getProductDefaultValues(initialValues),
   });
 
@@ -72,10 +72,10 @@ export function ProductForm({
     }
   }, [titleValue, slugManuallyEdited, setValue]);
 
-  const onValidSubmit = async (values: ProductFormValues) => {
+  const onValidSubmit: SubmitHandler<ProductFormValues> = async (values) => {
     setFeedback({ type: "idle" });
     try {
-      const payload = normalizeProductPayload(values);
+      const payload = normalizeProductPayload(values) as ProductFormValues;
 
       if (!onSubmitProduct) {
         throw new Error("Submit handler connect nahi hai.");

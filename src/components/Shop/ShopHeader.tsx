@@ -1,41 +1,44 @@
 import React from 'react'
 import Link from 'next/link'
-import { FiChevronRight } from 'react-icons/fi'
 
 interface ShopHeaderProps {
   title?: string
-  currentCrumb?: string
-}
-
-function getCrumbClassName(): string {
-  return 'inline-flex items-center gap-1.5 text-sm text-[#484848]'
+  breadcrumbLabel?: string
+  breadcrumbHref?: string
 }
 
 const ShopHeader = ({
   title = 'Fashion',
-  currentCrumb = 'Fashion',
+  breadcrumbLabel,
+  breadcrumbHref,
 }: ShopHeaderProps) => {
+  const activeBreadcrumbText = breadcrumbLabel ?? title
+
   return (
-    <section className="w-full bg-white px-6 pt-10 pb-6 sm:px-12">
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-center gap-2.5 text-center">
+    <header className="w-full border-b border-neutral-100 bg-white py-10">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-center px-4 text-center">
         <h1 className="font-serif text-4xl font-normal tracking-tight text-[#484848] sm:text-5xl">
           {title}
         </h1>
 
-        <nav aria-label="Breadcrumb" className={getCrumbClassName()}>
-          <Link href="/" className="transition hover:text-black">
+        <nav
+          aria-label="Breadcrumb"
+          className="mt-3 flex items-center justify-center gap-2 text-xs text-[#484848]"
+        >
+          <Link href="/" className="hover:underline">
             Home
           </Link>
-          <FiChevronRight
-            aria-hidden="true"
-            className="h-3.5 w-3.5 stroke-[1.75] text-[#484848]"
-          />
-          <span aria-current="page" className="text-[#484848]">
-            {currentCrumb}
-          </span>
+          <span>&gt;</span>
+          {breadcrumbHref ? (
+            <Link href={breadcrumbHref} className="hover:underline">
+              {activeBreadcrumbText}
+            </Link>
+          ) : (
+            <span>{activeBreadcrumbText}</span>
+          )}
         </nav>
       </div>
-    </section>
+    </header>
   )
 }
 

@@ -1,7 +1,7 @@
 import React from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getProductBySlug, SHOP_PRODUCTS } from '@/data/shopProduct'
+import { prisma } from '@/lib/prisma'
 import ProductGallery from '@/components/Shop/ProductGallery'
 import ProductContent from '@/components/Shop/ProductContent'
 import ShopNav from '../../Shop/ShopNav'
@@ -11,19 +11,18 @@ import TrustBadges from '@/components/TrustBadges'
 import InstagramStrip from '@/components/InstagramStick'
 import NewsLetter from '@/components/NewsLetter'
 
+export const dynamic = 'force-dynamic'
+
 interface PageProps {
   params: Promise<{ slug: string }>
 }
 
-export function generateStaticParams() {
-  return SHOP_PRODUCTS.map((item) => ({
-    slug: item.slug,
-  }))
-}
-
 export default async function ProductSlugPage({ params }: PageProps) {
   const { slug } = await params
-  const product = getProductBySlug(slug)
+
+  const product = await prisma.product.findUnique({
+    where: { slug },
+  })
 
   if (!product) {
     notFound()
@@ -51,11 +50,11 @@ export default async function ProductSlugPage({ params }: PageProps) {
           <ProductContent product={product} className="lg:col-span-6" />
         </div>
       </main>
-<Advertisement/>
-      <TrustBadges/>
-      <InstagramStrip/>
-      <NewsLetter/>
-      
+
+      <Advertisement />
+      <TrustBadges />
+      <InstagramStrip />
+      <NewsLetter />
       <Footer />
     </>
   )
