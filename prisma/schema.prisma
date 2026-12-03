@@ -4,13 +4,27 @@ datasource db {
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
   previewFeatures = ["driverAdapters"]
 }
 
 enum UserRole {
   CUSTOMER
   ADMIN
+}
+
+enum ProductCategory {
+  Women
+  Men
+  Accessories
+  Deals
+}
+
+enum OrderStatus {
+  Paid
+  Processing
+  Shipped
+  Cancelled
 }
 
 model User {
@@ -25,6 +39,7 @@ model User {
 
   accounts Account[]
   sessions Session[]
+  orders   Order[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -73,4 +88,98 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+model Product {
+  id            String          @id @default(cuid())
+  title         String
+  slug          String          @unique
+  description   String
+  category      ProductCategory @default(Women)
+  price         Float
+  salePrice     Float?
+  stock         Int             @default(0)
+  sizes         String[]        @default([])
+  colors        String[]        @default([])
+  imageUrl      String?
+  isFeatured    Boolean         @default(false)
+  isDealOfMonth Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  orderItems    OrderItem[]
+  deals         DealOfMonth[]
+
+  @@index([category])
+  @@index([isFeatured])
+  @@index([isDealOfMonth])
+}
+
+model DealOfMonth {
+  id              String   @id @default(cuid())
+  sectionTitle    String   @default("Deals Of The Month")
+  sectionSubtitle String
+  ctaLabel        String   @default("Buy Now")
+  ctaHref         String   @default("/products")
+  badgeLabel      String?
+  discountText    String?
+  imageUrl        String
+  sortOrder       Int      @default(0)
+  startsAt        DateTime @default(now())
+  endsAt          DateTime
+  isActive        Boolean  @default(true)
+  productId       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  product         Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([isActive, sortOrder])
+  @@index([endsAt])
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  orderNumber   String      @unique
+  userId        String?
+  customerName  String
+  customerEmail String
+  total         Float
+  status        OrderStatus @default(Processing)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items         OrderItem[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  productId String
+  quantity  Int     @default(1)
+  unitPrice Float
+  size      String?
+  color     String?
+
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model StoreSettings {
+  id                    String   @id @default("default")
+  storeName             String   @default("FASCO")
+  supportEmail          String   @default("support@fasco.store")
+  currency              String   @default("USD")
+  lowStockThreshold     Int      @default(10)
+  autoArchiveOutOfStock Boolean  @default(false)
+  maintenanceMode       Boolean  @default(false)
+  updatedAt             DateTime @updatedAt
 }
