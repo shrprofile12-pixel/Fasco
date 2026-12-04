@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import type { Product, ProductCategory } from "@prisma/client";
 import FilterProducts, { CategoryType } from "./FilterProducts";
@@ -13,8 +12,24 @@ const CATEGORY_MAP: Record<CategoryType, ProductCategory> = {
   "Women's Fashion": "Women",
   "Men's Fashion": "Men",
   "Women Accessories": "Accessories",
+  "Men Accessories": "Accessories",
   "Discount Deals": "Deals",
 };
+
+function normalizeImageSrc(src: string | null | undefined): string | null {
+  if (!src) return null;
+  const trimmed = src.trim();
+  if (!trimmed) return null;
+  if (
+    trimmed.startsWith("data:image/") ||
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("/")
+  ) {
+    return trimmed;
+  }
+  return `/${trimmed}`;
+}
 
 interface NewArrivalsProps {
   products?: Product[];
@@ -74,6 +89,7 @@ const NewArrivals = ({ products = [] }: NewArrivalsProps) => {
                 product.salePrice !== null &&
                 product.salePrice !== undefined &&
                 product.salePrice < product.price;
+              const imageSrc = normalizeImageSrc(product.imageUrl);
 
               return (
                 <Link
@@ -82,13 +98,11 @@ const NewArrivals = ({ products = [] }: NewArrivalsProps) => {
                   className="block rounded-xl bg-white p-4 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition hover:shadow-[0_12px_36px_rgb(0,0,0,0.08)]"
                 >
                   <div className="relative h-64 w-full overflow-hidden rounded-lg bg-neutral-100">
-                    {product.imageUrl ? (
-                      <Image
-                        src={product.imageUrl}
+                    {imageSrc ? (
+                      <img
+                        src={imageSrc}
                         alt={product.title}
-                        fill
-                        unoptimized={product.imageUrl.startsWith("http")}
-                        className="object-cover transition duration-300 hover:scale-105"
+                        className="h-full w-full object-cover transition duration-300 hover:scale-105"
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-sm text-neutral-400">
@@ -153,7 +167,7 @@ const NewArrivals = ({ products = [] }: NewArrivalsProps) => {
           </div>
         )}
 
-        {/* View All Button -> Opens Shop Page (/products) */}
+        {/* View All Button -> Opens Shop Page (/Shop) */}
         <div className="mt-12 flex items-center justify-center">
           <Button
             className="rounded-md bg-black px-8 py-5 text-sm font-medium text-white shadow-md hover:bg-neutral-800"
