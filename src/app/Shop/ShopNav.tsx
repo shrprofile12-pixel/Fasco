@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -11,6 +11,13 @@ import {
   FiChevronDown,
 } from 'react-icons/fi'
 import { Separator } from '@/components/ui/separator'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import SignIn from '../../components/SignIn'
 
 interface NavItem {
   label: string
@@ -38,6 +45,7 @@ function getNavLinkClass(isActive: boolean): string {
 
 const ShopNav = () => {
   const pathname = usePathname()
+  const [isSignInOpen, setIsSignInOpen] = useState(false)
 
   return (
     <header className="w-full bg-white text-[#484848]">
@@ -88,13 +96,14 @@ const ShopNav = () => {
             <FiSearch className="h-[18px] w-[18px] stroke-[1.6]" />
           </button>
 
-          <Link
-            href="/signin"
+          <button
+            type="button"
+            onClick={() => setIsSignInOpen(true)}
             aria-label="Account"
-            className="transition hover:text-black"
+            className="cursor-pointer transition hover:text-black"
           >
             <FiUser className="h-[18px] w-[18px] stroke-[1.6]" />
-          </Link>
+          </button>
 
           <Link
             href="/wishlist"
@@ -115,6 +124,15 @@ const ShopNav = () => {
       </nav>
 
       <Separator className="bg-neutral-200" />
+
+      <Dialog open={isSignInOpen} onOpenChange={setIsSignInOpen}>
+        <DialogContent className="max-h-[90vh] w-[95vw] overflow-y-auto p-0 sm:max-w-4xl">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Sign In</DialogTitle>
+          </DialogHeader>
+          <SignIn />
+        </DialogContent>
+      </Dialog>
     </header>
   )
 }

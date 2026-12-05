@@ -16,6 +16,7 @@ import {
   DialogTrigger,
 } from "./ui/dialog";
 import Signup from "./Signup";
+import ForgotPassword from "./ForgotPassword";
 import {
   getAuthErrorMessage,
   SIGN_IN_DEFAULT_VALUES,
@@ -35,6 +36,7 @@ const SignIn = ({ onSwitchToSignup, onSuccess }: SignInProps) => {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
 
   const {
     register,
@@ -89,20 +91,18 @@ const SignIn = ({ onSwitchToSignup, onSuccess }: SignInProps) => {
       {/* Right Side: Wider Form Column */}
       <div className="flex w-full flex-col justify-between px-8 py-7 sm:px-14 md:w-[62%]">
         <div className="mx-auto w-full max-w-lg">
-          {/* Header */}
-          <div className="flex items-baseline justify-between gap-2">
+          {/* Header Flex Col Centered: FASCO over Sign In To FASCO */}
+          <div className="flex flex-col items-center gap-1 text-center">
             <Link
               href="/"
-              className="font-serif text-3xl tracking-tight text-neutral-800"
+              className="w-fit font-serif text-3xl tracking-tight text-neutral-800"
             >
               FASCO
             </Link>
-            <p className="text-xs text-neutral-400">Welcome back to FASCO</p>
+            <h1 className="font-serif text-xl font-normal text-neutral-900">
+              Sign In To FASCO
+            </h1>
           </div>
-
-          <h1 className="mt-3 font-serif text-xl font-normal text-neutral-900">
-            Sign In To FASCO
-          </h1>
 
           {/* Social Buttons */}
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -196,12 +196,21 @@ const SignIn = ({ onSwitchToSignup, onSuccess }: SignInProps) => {
                 >
                   Password
                 </label>
-                <Link
-                  href="/forgot-password"
-                  className="text-xs font-medium text-[#5B86E5] hover:underline"
-                >
-                  Forgot Password?
-                </Link>
+
+                <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+                  <DialogTrigger className="cursor-pointer text-xs font-medium text-[#5B86E5] hover:underline">
+                    Forgot Password?
+                  </DialogTrigger>
+
+                  <DialogContent className="w-[95vw] overflow-hidden border-none bg-transparent p-0 shadow-none sm:max-w-6xl">
+                    <DialogTitle className="sr-only">
+                      FASCO Forgot Password
+                    </DialogTitle>
+                    <ForgotPassword
+                      onSwitchToSignin={() => setForgotOpen(false)}
+                    />
+                  </DialogContent>
+                </Dialog>
               </div>
               <input
                 id="signin-password"

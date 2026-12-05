@@ -83,18 +83,15 @@ const Signup = ({ onSwitchToSignin }: SignupProps) => {
 
       {/* Right Side: Wider Form Column */}
       <div className="flex w-full flex-col justify-center px-8 py-6 sm:px-12 md:w-[62%]">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="font-serif text-2xl tracking-tight text-neutral-800">
+        {/* Header Flex Col Centered: FASCO over Create Account */}
+        <div className="flex flex-col items-center gap-1 text-center">
+          <p className="w-fit font-serif text-2xl tracking-tight text-neutral-800">
             FASCO
           </p>
-          <p className="text-xs text-neutral-400">
-            Exclusive deals &amp; updates
-          </p>
+          <h1 className="font-serif text-2xl font-normal text-neutral-900">
+            Create Account
+          </h1>
         </div>
-
-        <h1 className="mt-2 font-serif text-2xl font-normal text-neutral-900">
-          Create Account
-        </h1>
 
         <form
           onSubmit={handleSubmit(onSubmit)}

@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
-import { ChevronDown, LogOut, Package, ShoppingBag, User } from 'lucide-react'
+import { LogOut, Package, ShoppingBag, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -23,7 +23,6 @@ const navItems: NavItem[] = [
   { label: 'Home', href: '/' },
   { label: 'Deals', href: '/deals' },
   { label: 'New Arrivals', href: '/new-arrival' },
- 
 ]
 
 function isActiveRoute(pathname: string, href: string): boolean {
@@ -61,7 +60,6 @@ const Navbar = () => {
   const pathname = usePathname()
   const { data: session, status } = useSession()
   const [menuOpen, setMenuOpen] = useState(false)
-  const [confirmLogout, setConfirmLogout] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -77,7 +75,6 @@ const Navbar = () => {
         !dropdownRef.current.contains(event.target as Node)
       ) {
         setMenuOpen(false)
-        setConfirmLogout(false)
       }
     }
 
@@ -87,6 +84,7 @@ const Navbar = () => {
 
   const handleSignOut = async () => {
     setIsSigningOut(true)
+    setMenuOpen(false)
     await signOut({ callbackUrl: '/' })
   }
 
@@ -147,16 +145,14 @@ const Navbar = () => {
             <div className="h-10 w-10 animate-pulse rounded-full bg-neutral-100" />
           ) : isAuthenticated && user ? (
             <div className="relative" ref={dropdownRef}>
-              {/* Avatar Trigger Button */}
+              {/* Avatar Trigger Button (No border, No chevron) */}
               <button
                 type="button"
-                onClick={() => {
-                  setMenuOpen((prev) => !prev)
-                  setConfirmLogout(false)
-                }}
+                onClick={() => setMenuOpen((prev) => !prev)}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
-                className="flex cursor-pointer items-center gap-2 rounded-full border border-neutral-200 bg-white p-1 pr-2.5 transition hover:border-neutral-400"
+                aria-label="Open account menu"
+                className="flex cursor-pointer items-center justify-center rounded-full bg-transparent p-0 transition hover:opacity-90"
               >
                 {user.image ? (
                   <img
@@ -170,11 +166,6 @@ const Navbar = () => {
                     {initials}
                   </div>
                 )}
-                <ChevronDown
-                  className={`h-4 w-4 text-neutral-600 transition-transform ${
-                    menuOpen ? 'rotate-180' : ''
-                  }`}
-                />
               </button>
 
               {/* Dropdown Menu */}
@@ -243,42 +234,17 @@ const Navbar = () => {
                     </Link>
                   </div>
 
-                  {/* Logout Section with Confirmation */}
+                  {/* Direct Logout */}
                   <div className="border-t border-neutral-100 p-2">
-                    {!confirmLogout ? (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmLogout(true)}
-                        className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-600 transition hover:bg-red-50"
-                      >
-                        <LogOut className="h-4 w-4" />
-                        <span>Sign Out</span>
-                      </button>
-                    ) : (
-                      <div className="rounded-lg bg-red-50/80 p-2.5">
-                        <p className="text-xs font-medium text-neutral-800">
-                          Are you sure you want to sign out?
-                        </p>
-                        <div className="mt-2 flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            disabled={isSigningOut}
-                            onClick={() => setConfirmLogout(false)}
-                            className="cursor-pointer rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-100"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isSigningOut}
-                            onClick={handleSignOut}
-                            className="cursor-pointer rounded-md bg-red-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-red-700 disabled:opacity-60"
-                          >
-                            {isSigningOut ? 'Signing out...' : 'Yes, Sign Out'}
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                    <button
+                      type="button"
+                      disabled={isSigningOut}
+                      onClick={handleSignOut}
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      <span>{isSigningOut ? 'Signing out...' : 'Sign Out'}</span>
+                    </button>
                   </div>
                 </div>
               )}
