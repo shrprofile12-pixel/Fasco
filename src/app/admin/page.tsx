@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { OrderStatus, ProductCategory } from "@prisma/client";
+import { ProductCategory } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
 import {
@@ -112,7 +112,7 @@ export default async function AdminOverviewPage() {
   const lowStockThreshold = settings?.lowStockThreshold ?? 10;
 
   const nonCancelledOrders = orders.filter(
-    (order) => order.status !== OrderStatus.Cancelled
+    (order) => order.status.toUpperCase() !== "CANCELLED"
   );
 
   const totalRevenue = nonCancelledOrders.reduce(
@@ -120,8 +120,10 @@ export default async function AdminOverviewPage() {
     0
   );
 
-  const pendingOrdersCount = orders.filter(
-    (order) => order.status === OrderStatus.Processing
+  const pendingOrdersCount = orders.filter((order) =>
+    ["PENDING_PAYMENT", "PROCESSING", "PENDING"].includes(
+      order.status.toUpperCase()
+    )
   ).length;
 
   const lowStockCount = products.filter(
@@ -240,7 +242,7 @@ export default async function AdminOverviewPage() {
 
   const recentOrdersData: RecentOrderItem[] = orders.slice(0, 5).map((order) => {
     const titles = order.items
-      .map((item) => item.product?.title)
+      .map((item) => item.product?.title ?? item.title)
       .filter((title): title is string => Boolean(title));
 
     const itemCount = order.items.reduce(
@@ -248,16 +250,18 @@ export default async function AdminOverviewPage() {
       0
     );
 
+    const customerName = `${order.firstName} ${order.lastName}`.trim();
+
     return {
       id: order.id,
       orderNumber: order.orderNumber,
-      customerName: order.customerName,
-      customerEmail: order.customerEmail,
+      customerName: customerName || order.email,
+      customerEmail: order.email,
       itemsSummary:
         titles.length > 0 ? titles.join(", ") : "Storefront Order",
       itemCount: itemCount > 0 ? itemCount : 1,
       total: order.total,
-      status: order.status,
+      status: order.status as RecentOrderItem["status"],
       createdAt: formatRelativeDate(order.createdAt),
     };
   });
