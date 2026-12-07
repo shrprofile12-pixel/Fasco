@@ -11,9 +11,8 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
-  DialogTrigger,
 } from "./ui/dialog";
-import Signin from "../components/SignIn";
+import SignIn from "./SignIn";
 import { registerUser } from "../app/actions/auth";
 import {
   getAuthErrorMessage,
@@ -24,15 +23,17 @@ import {
 
 interface SignupProps {
   onSwitchToSignin?: () => void;
+  onSuccess?: () => void;
 }
 
 const INPUT_CLASS =
   "h-10 rounded-md border border-neutral-300 px-3.5 text-sm text-neutral-800 placeholder:text-neutral-400 focus:border-black focus:outline-none aria-invalid:border-red-500";
 
-const Signup = ({ onSwitchToSignin }: SignupProps) => {
+const Signup = ({ onSwitchToSignin, onSuccess }: SignupProps) => {
   const router = useRouter();
   const { update } = useSession();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [localSigninOpen, setLocalSigninOpen] = useState(false);
 
   const {
     register,
@@ -42,6 +43,14 @@ const Signup = ({ onSwitchToSignin }: SignupProps) => {
     resolver: zodResolver(signUpSchema),
     defaultValues: SIGN_UP_DEFAULT_VALUES,
   });
+
+  const handleOpenSignin = () => {
+    if (onSwitchToSignin) {
+      onSwitchToSignin();
+    } else {
+      setLocalSigninOpen(true);
+    }
+  };
 
   const onSubmit = async (data: SignUpFormValues) => {
     setServerError(null);
@@ -58,6 +67,7 @@ const Signup = ({ onSwitchToSignin }: SignupProps) => {
       }
 
       await update();
+      onSuccess?.();
       router.refresh();
       router.push("/");
     } catch (err) {
@@ -181,27 +191,24 @@ const Signup = ({ onSwitchToSignin }: SignupProps) => {
 
         <p className="mt-3.5 text-center text-xs text-neutral-500">
           Already have an account?{" "}
-          {onSwitchToSignin ? (
-            <button
-              type="button"
-              onClick={onSwitchToSignin}
-              className="cursor-pointer font-medium text-black underline underline-offset-2 hover:text-neutral-700"
-            >
-              Sign In
-            </button>
-          ) : (
-            <Dialog>
-              <DialogTrigger className="cursor-pointer font-medium text-black underline underline-offset-2 hover:text-neutral-700">
-                Sign In
-              </DialogTrigger>
-
-              <DialogContent className="w-[95vw] overflow-hidden border-none bg-transparent p-0 shadow-none sm:max-w-6xl">
-                <DialogTitle className="sr-only">FASCO Sign In</DialogTitle>
-                <Signin />
-              </DialogContent>
-            </Dialog>
-          )}
+          <button
+            type="button"
+            onClick={handleOpenSignin}
+            className="cursor-pointer font-medium text-black underline underline-offset-2 hover:text-neutral-700"
+          >
+            Sign In
+          </button>
         </p>
+
+        <Dialog open={localSigninOpen} onOpenChange={setLocalSigninOpen}>
+          <DialogContent className="max-h-[90vh] w-[95vw] overflow-y-auto border-none bg-transparent p-0 shadow-none sm:max-w-6xl">
+            <DialogTitle className="sr-only">FASCO Sign In</DialogTitle>
+            <SignIn
+              onSwitchToSignup={() => setLocalSigninOpen(false)}
+              onSuccess={() => setLocalSigninOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
       </div>
     </section>
   );

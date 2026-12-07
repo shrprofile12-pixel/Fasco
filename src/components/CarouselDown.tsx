@@ -65,7 +65,7 @@ const CarouselDown = ({ products = [] }: CarouselDownProps) => {
     <section className="w-full bg-[#FAFAFA] py-14">
       <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-10 px-6 lg:flex-row lg:items-center">
         {/* Left Content Column */}
-        <div className="w-full lg:w-[50%] p-8">
+        <div className="w-full p-8 lg:w-[50%]">
           <h2 className="font-serif text-6xl font-normal tracking-tight text-neutral-800 sm:text-5xl">
             Deals Of The Month
           </h2>
@@ -77,6 +77,7 @@ const CarouselDown = ({ products = [] }: CarouselDownProps) => {
           </p>
 
           <Button
+            nativeButton={false}
             className="mt-6 rounded-md bg-black px-8 py-5 text-xl font-medium text-white shadow-md hover:bg-neutral-800"
             render={
               <Link

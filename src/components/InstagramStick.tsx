@@ -14,7 +14,7 @@ const POSTS = [
   { id: 5, src: "/instastick/image5 (1).png", alt: "Instagram post 5" },
   { id: 6, src: "/instastick/image5 (2).png", alt: "Instagram post 6" },
   { id: 7, src: "/instastick/Light Blue Corporate Suit Top View.png", alt: "Instagram post 7" },
-  { id: 8, src: "/instastick/image (4).png", alt: "Instagram post 8" },
+  
 ];
 
 export default function InstagramStrip() {

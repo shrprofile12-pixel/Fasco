@@ -15,7 +15,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./ui/dialog";
-import Signup from "./Signup";
 import ForgotPassword from "./ForgotPassword";
 import {
   getAuthErrorMessage,
@@ -243,28 +242,13 @@ const SignIn = ({ onSwitchToSignup, onSuccess }: SignInProps) => {
           {/* Switch to Sign Up */}
           <p className="mt-4 text-center text-xs text-neutral-500">
             Don&apos;t have an account?{" "}
-            {onSwitchToSignup ? (
-              <button
-                type="button"
-                onClick={onSwitchToSignup}
-                className="cursor-pointer font-medium text-black underline underline-offset-2 hover:text-neutral-700"
-              >
-                Sign Up
-              </button>
-            ) : (
-              <Dialog>
-                <DialogTrigger className="cursor-pointer font-medium text-black underline underline-offset-2 hover:text-neutral-700">
-                  Sign Up
-                </DialogTrigger>
-
-                <DialogContent className="w-[95vw] overflow-hidden border-none bg-transparent p-0 shadow-none sm:max-w-6xl">
-                  <DialogTitle className="sr-only">
-                    FASCO Create Account
-                  </DialogTitle>
-                  <Signup />
-                </DialogContent>
-              </Dialog>
-            )}
+            <button
+              type="button"
+              onClick={() => onSwitchToSignup?.()}
+              className="cursor-pointer font-medium text-black underline underline-offset-2 hover:text-neutral-700"
+            >
+              Sign Up
+            </button>
           </p>
         </div>
 

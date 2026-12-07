@@ -20,21 +20,14 @@ enum ProductCategory {
   Deals
 }
 
-enum OrderStatus {
-  Paid
-  Processing
-  Shipped
-  Cancelled
-}
-
 model User {
-  id               String    @id @default(cuid())
-  name             String?
-  email            String    @unique
-  emailVerified    DateTime?
-  image            String?
-  password         String?
-  twoFactorEnabled Boolean   @default(false)
+  id                String    @id @default(cuid())
+  name              String?
+  email             String    @unique
+  emailVerified     DateTime?
+  image             String?
+  password          String?
+  twoFactorEnabled  Boolean   @default(false)
   passwordChangedAt DateTime?
 
   role UserRole @default(CUSTOMER)
@@ -132,8 +125,8 @@ model Product {
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 
-  orderItems    OrderItem[]
-  deals         DealOfMonth[]
+  orderItems OrderItem[]
+  deals      DealOfMonth[]
 
   @@index([category])
   @@index([isFeatured])
@@ -157,25 +150,37 @@ model DealOfMonth {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  product         Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
 
   @@index([isActive, sortOrder])
   @@index([endsAt])
 }
 
 model Order {
-  id            String      @id @default(cuid())
-  orderNumber   String      @unique
-  userId        String?
-  customerName  String
-  customerEmail String
-  total         Float
-  status        OrderStatus @default(Processing)
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  id                    String   @id @default(cuid())
+  orderNumber           String   @unique
+  userId                String?
+  user                  User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  stripePaymentIntentId String?  @unique
+  email                 String
+  firstName             String
+  lastName              String
+  address               String
+  city                  String
+  postalCode            String?
+  country               String
+  phone                 String?
+  giftWrap              Boolean  @default(false)
+  discountCode          String?
+  subtotal              Float
+  discount              Float    @default(0)
+  shippingCost          Float    @default(0)
+  total                 Float
+  status                String   @default("PENDING_PAYMENT") // PENDING_PAYMENT | PAID | FAILED
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 
-  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
-  items         OrderItem[]
+  items OrderItem[]
 
   @@index([userId])
   @@index([status])
@@ -183,16 +188,17 @@ model Order {
 }
 
 model OrderItem {
-  id        String  @id @default(cuid())
+  id        String   @id @default(cuid())
   orderId   String
-  productId String
-  quantity  Int     @default(1)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  slug      String
+  title     String
+  size      String
+  color     String
+  quantity  Int
   unitPrice Float
-  size      String?
-  color     String?
-
-  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
 
   @@index([orderId])
   @@index([productId])

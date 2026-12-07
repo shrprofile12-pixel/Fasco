@@ -4,15 +4,25 @@ import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
-import { LogOut, Package, ShoppingBag, User } from 'lucide-react'
+import { LogOut, Menu, Package, ShoppingBag, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
+  DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog'
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet'
+import SignIn from './SignIn'
 import Signup from './Signup'
+
+type AuthMode = 'signin' | 'signup' | null
 
 interface NavItem {
   label: string
@@ -60,13 +70,23 @@ const Navbar = () => {
   const pathname = usePathname()
   const { data: session, status } = useSession()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
+  const [authMode, setAuthMode] = useState<AuthMode>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   const user = session?.user
   const userRole = (user as { role?: string } | undefined)?.role ?? 'CUSTOMER'
   const isAuthenticated = status === 'authenticated' && Boolean(user)
   const initials = getUserInitials(user?.name, user?.email)
+
+  useEffect(() => {
+    if (status === 'unauthenticated') {
+      setAuthMode('signin')
+    } else if (status === 'authenticated') {
+      setAuthMode(null)
+    }
+  }, [status])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -85,21 +105,27 @@ const Navbar = () => {
   const handleSignOut = async () => {
     setIsSigningOut(true)
     setMenuOpen(false)
+    setMobileSheetOpen(false)
     await signOut({ callbackUrl: '/' })
   }
 
   return (
-    <header className="w-full bg-white px-6 py-5 text-[#222222] sm:px-12">
+    <header className="w-full bg-white px-4 py-4 text-[#222222] sm:px-8 md:px-12 md:py-5">
       <nav
         aria-label="Primary"
-        className="mx-auto flex max-w-7xl items-center justify-between gap-6"
+        className="mx-auto flex max-w-7xl items-center justify-between gap-4"
       >
-        <Link href="/" className="font-serif text-4xl tracking-tight text-[#333333]">
+        <Link
+          href="/"
+          className="font-serif text-3xl tracking-tight text-[#333333] sm:text-4xl"
+        >
           FASCO
         </Link>
 
-        <div className="flex items-center gap-10 lg:gap-14">
-          <ul className="flex items-center gap-6 text-sm font-normal text-[#484848] md:gap-10 md:text-base">
+        {/* Right Side: Desktop Links + Avatar/SignUp + Mobile Sheet Trigger */}
+        <div className="flex items-center gap-3 sm:gap-5 md:gap-10 lg:gap-14">
+          {/* Desktop Navigation Links */}
+          <ul className="hidden items-center gap-6 text-sm font-normal text-[#484848] md:flex md:gap-10 md:text-base">
             {navItems.map((item) => {
               const isActive = isActiveRoute(pathname, item.href)
 
@@ -124,28 +150,28 @@ const Navbar = () => {
 
             {!isAuthenticated && status !== 'loading' && (
               <li>
-                <Link
-                  href="/signin"
-                  aria-current={isActiveRoute(pathname, '/signin') ? 'page' : undefined}
-                  className={getLinkClassName(isActiveRoute(pathname, '/signin'))}
+                <button
+                  type="button"
+                  onClick={() => setAuthMode('signin')}
+                  className={`cursor-pointer ${getLinkClassName(authMode === 'signin')}`}
                 >
                   Sign in
-                  {isActiveRoute(pathname, '/signin') && (
+                  {authMode === 'signin' && (
                     <span
                       aria-hidden="true"
                       className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-black"
                     />
                   )}
-                </Link>
+                </button>
               </li>
             )}
           </ul>
 
+          {/* Avatar OR Sign Up Button (Visible on all screens) */}
           {status === 'loading' ? (
-            <div className="h-10 w-10 animate-pulse rounded-full bg-neutral-100" />
+            <div className="h-9 w-9 animate-pulse rounded-full bg-neutral-100" />
           ) : isAuthenticated && user ? (
             <div className="relative" ref={dropdownRef}>
-              {/* Avatar Trigger Button (No border, No chevron) */}
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
@@ -168,13 +194,11 @@ const Navbar = () => {
                 )}
               </button>
 
-              {/* Dropdown Menu */}
               {menuOpen && (
                 <div
                   role="menu"
                   className="absolute right-0 z-50 mt-2.5 w-72 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-lg"
                 >
-                  {/* Account Details Header */}
                   <div className="border-b border-neutral-100 bg-neutral-50/70 px-4 py-3.5">
                     <div className="flex items-center gap-3">
                       {user.image ? (
@@ -204,7 +228,6 @@ const Navbar = () => {
                     </div>
                   </div>
 
-                  {/* Account Links */}
                   <div className="py-1.5">
                     <Link
                       href="/account"
@@ -234,7 +257,6 @@ const Navbar = () => {
                     </Link>
                   </div>
 
-                  {/* Direct Logout */}
                   <div className="border-t border-neutral-100 p-2">
                     <button
                       type="button"
@@ -250,27 +272,137 @@ const Navbar = () => {
               )}
             </div>
           ) : (
-            <Dialog>
-              <DialogTrigger
-                render={
-                  <Button
-                    variant="default"
-                    size="lg"
-                    className="bg-black text-white shadow-md hover:bg-neutral-800"
-                  />
-                }
-              >
-                Sign Up
-              </DialogTrigger>
-
-              <DialogContent className="w-[95vw] overflow-hidden border-none bg-transparent p-0 shadow-none sm:max-w-6xl">
-                <DialogTitle className="sr-only">FASCO Create Account</DialogTitle>
-                <Signup />
-              </DialogContent>
-            </Dialog>
+            <Button
+              type="button"
+              variant="default"
+              size="lg"
+              onClick={() => setAuthMode('signup')}
+              className="h-9 cursor-pointer bg-black px-4 text-xs text-white shadow-md hover:bg-neutral-800 sm:h-10 sm:px-6 sm:text-sm"
+            >
+              Sign Up
+            </Button>
           )}
+
+          {/* Mobile Menu Icon -> Opens Sheet */}
+          <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
+            <SheetTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label="Open navigation menu"
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-[#222222] transition hover:bg-neutral-100 md:hidden"
+                >
+                  <Menu className="h-5 w-5" />
+                </button>
+              }
+            />
+
+            <SheetContent
+              side="right"
+              className="flex w-[280px] flex-col justify-between bg-white p-6 sm:w-[320px]"
+            >
+              <div>
+                <SheetHeader className="border-b border-neutral-100 pb-4 text-left">
+                  <SheetTitle className="font-serif text-2xl font-normal tracking-tight text-[#333333]">
+                    FASCO
+                  </SheetTitle>
+                </SheetHeader>
+
+                <ul className="mt-6 flex flex-col gap-4 text-base text-[#484848]">
+                  {navItems.map((item) => {
+                    const isActive = isActiveRoute(pathname, item.href)
+
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          onClick={() => setMobileSheetOpen(false)}
+                          className={`block py-1 transition ${
+                            isActive
+                              ? 'font-semibold text-black underline decoration-2 underline-offset-8'
+                              : 'hover:text-black'
+                          }`}
+                        >
+                          {item.label}
+                        </Link>
+                      </li>
+                    )
+                  })}
+
+                  {!isAuthenticated && status !== 'loading' && (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileSheetOpen(false)
+                          setAuthMode('signin')
+                        }}
+                        className="w-full cursor-pointer py-1 text-left transition hover:text-black"
+                      >
+                        Sign in
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </div>
+
+              <div className="border-t border-neutral-100 pt-4">
+                {isAuthenticated && user ? (
+                  <button
+                    type="button"
+                    disabled={isSigningOut}
+                    onClick={handleSignOut}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    <span>{isSigningOut ? 'Signing out...' : 'Sign Out'}</span>
+                  </button>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setMobileSheetOpen(false)
+                      setAuthMode('signup')
+                    }}
+                    className="w-full cursor-pointer bg-black text-white hover:bg-neutral-800"
+                  >
+                    Sign Up
+                  </Button>
+                )}
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </nav>
+
+      <Dialog
+        open={authMode !== null}
+        onOpenChange={(open) => {
+          if (!open) setAuthMode(null)
+        }}
+      >
+        <DialogContent className="max-h-[90vh] w-[95vw] overflow-y-auto border-none bg-transparent p-0 shadow-none sm:max-w-6xl">
+          <DialogHeader className="sr-only">
+            <DialogTitle>
+              {authMode === 'signup' ? 'FASCO Create Account' : 'FASCO Sign In'}
+            </DialogTitle>
+          </DialogHeader>
+
+          {authMode === 'signup' && (
+            <Signup
+              onSwitchToSignin={() => setAuthMode('signin')}
+              onSuccess={() => setAuthMode(null)}
+            />
+          )}
+
+          {authMode === 'signin' && (
+            <SignIn
+              onSwitchToSignup={() => setAuthMode('signup')}
+              onSuccess={() => setAuthMode(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </header>
   )
 }

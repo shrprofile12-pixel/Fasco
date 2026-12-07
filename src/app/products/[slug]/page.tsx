@@ -34,18 +34,18 @@ export default async function ProductSlugPage({ params }: PageProps) {
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
         <nav aria-label="Breadcrumb" className="mb-6 text-xs text-[#8A8A8A]">
-          <Link href="/" className="hover:text-black">
+          <Link href="/" className="transition hover:text-black">
             Home
           </Link>
           <span className="mx-2">/</span>
-          <Link href="/shop" className="hover:text-black">
+          <Link href="/shop" className="transition hover:text-black">
             Shop
           </Link>
           <span className="mx-2">/</span>
-          <span className="text-black">{product.title}</span>
+          <span className="font-medium text-black">{product.title}</span>
         </nav>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-0">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
           <ProductGallery product={product} className="lg:col-span-6" />
           <ProductContent product={product} className="lg:col-span-6" />
         </div>
